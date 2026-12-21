@@ -1,22 +1,18 @@
-#!/usr/bin/env bash
+#!/bin/sh
 set -eu
 
 mkdir -p /var/www/html/wp-content/mu-plugins
-cp /usr/src/wordpress/wp-content/mu-plugins/hack4good-*.php /var/www/html/wp-content/mu-plugins/
+cp /usr/src/wordpress/wp-content/mu-plugins/hack4good-*.php \
+    /var/www/html/wp-content/mu-plugins/
 
-if [ "${1:-}" != apache2-foreground ]; then
-    exec docker-entrypoint.sh "$@"
+if [ "${1:-}" = "apache2-foreground" ]; then
+    docker-ensure-installed.sh
+
+    if wp core is-installed; then
+        wp --skip-plugins --skip-themes core update-db
+    fi
+
+    exec "$@"
 fi
 
-docker-ensure-installed.sh
-
-wp=(wp --url="${WORDPRESS_HOME:-http://localhost}" --skip-plugins --skip-themes)
-if [ "$EUID" = 0 ]; then
-    wp=(setpriv --reuid=www-data --regid=www-data --init-groups "${wp[@]}")
-fi
-
-if "${wp[@]}" core is-installed; then
-    "${wp[@]}" core update-db
-fi
-
-exec "$@"
+exec docker-entrypoint.sh "$@"
