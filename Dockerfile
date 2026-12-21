@@ -6,11 +6,11 @@ ENV APACHE_MAX_REQUEST_WORKERS=6
 
 ARG PHPREDIS_VERSION=6.3.0
 
-RUN set -eux; \
-    pecl install "redis-${PHPREDIS_VERSION}"; \
-    docker-php-ext-enable redis; \
-    php -m | grep -Fx redis; \
-    rm -rf /tmp/pear
+RUN --mount=type=bind,from=ghcr.io/php/pie:1.6.4-bin,source=/pie,target=/usr/local/bin/pie \
+    --mount=type=tmpfs,target=/root \
+    set -eux; \
+    pie install --no-interaction --no-cache "phpredis/phpredis:${PHPREDIS_VERSION}"; \
+    test "$(php -r 'echo phpversion("redis");')" = "$PHPREDIS_VERSION"
 
 RUN set -eux; \
     sed -ri 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf; \
