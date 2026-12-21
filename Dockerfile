@@ -1,3 +1,4 @@
+FROM ghcr.io/php/pie:1.6.4-bin AS pie
 FROM wordpress:cli-2.12.0-php8.5 AS wp-cli
 
 FROM wordpress:7.1.3-php8.5-apache
@@ -6,11 +7,12 @@ ENV APACHE_MAX_REQUEST_WORKERS=6
 
 ARG PHPREDIS_VERSION=6.3.0
 
-RUN set -eux; \
-    pecl install "redis-${PHPREDIS_VERSION}"; \
-    docker-php-ext-enable redis; \
-    php -m | grep -Fx redis; \
-    rm -rf /tmp/pear
+RUN --mount=from=pie,source=/pie,target=/usr/local/bin/pie \
+    --mount=type=tmpfs,target=/tmp/pie-home \
+    set -eux; \
+    HOME=/tmp/pie-home pie install --no-interaction --no-cache \
+        "phpredis/phpredis:${PHPREDIS_VERSION}"; \
+    test "$(php -r 'echo phpversion("redis");')" = "$PHPREDIS_VERSION"
 
 RUN set -eux; \
     sed -ri 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf; \
