@@ -31,7 +31,7 @@ RUN set -eux; \
 COPY wordpress.ini $PHP_INI_DIR/conf.d/wordpress.ini
 COPY healthz.html /usr/src/wordpress/healthz.html
 COPY --from=wp-cli /usr/local/bin/wp /usr/local/bin/wp
-COPY mu-plugins/hack4good-smtp.php /usr/src/wordpress/wp-content/mu-plugins/hack4good-smtp.php
+COPY mu-plugins/hack4good-*.php /usr/src/wordpress/wp-content/mu-plugins/
 COPY docker-entrypoint-hack4good.sh /usr/local/bin/
 
 EXPOSE 8080
